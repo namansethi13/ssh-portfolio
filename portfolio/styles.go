@@ -2,6 +2,8 @@ package portfolio
 
 import "charm.land/lipgloss/v2"
 
+const maxPageWidth = 90
+
 var (
 	selectedStyle = lipgloss.NewStyle().
 			Bold(true).
@@ -11,7 +13,11 @@ var (
 
 	normalStyle = lipgloss.NewStyle()
 
-	boxStyle = lipgloss.NewStyle().
+	pageStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			Padding(1, 10)
+			Padding(1, 2)
+
+	titleStyle   = lipgloss.NewStyle().Bold(true).Foreground(colorGreen)
+	headingStyle = lipgloss.NewStyle().Bold(true)
+	linkStyle    = lipgloss.NewStyle().Underline(true)
 )

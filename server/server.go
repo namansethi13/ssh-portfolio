@@ -14,19 +14,24 @@ import (
 	"ssh-portfolio/portfolio"
 )
 
-const defaultAPIURL = "http://localhost:8000/api"
+const (
+	defaultAddr   = ":2223"
+	defaultAPIURL = "http://localhost:8000/api"
+)
 
 func Start() error {
+	addr := cmp.Or(os.Getenv("PORTFOLIO_ADDR"), defaultAddr)
 	apiURL := cmp.Or(os.Getenv("PORTFOLIO_API_URL"), defaultAPIURL)
 	client := api.NewClient(apiURL)
 
 	server, err := wish.NewServer(
-		wish.WithAddress(":2223"),
+		wish.WithAddress(addr),
 
 		wish.WithMiddleware(
 			bubbletea.Middleware(
 				func(_ ssh.Session) (tea.Model, []tea.ProgramOption) {
-					return portfolio.NewModel(client), nil
+					// Without this, a session would catch the signal that stops the server.
+					return portfolio.NewModel(client), []tea.ProgramOption{tea.WithoutSignalHandler()}
 				},
 			),
 		),
@@ -36,7 +41,7 @@ func Start() error {
 		return err
 	}
 
-	log.Printf("SSH server listening on :2223, using API %s", apiURL)
+	log.Printf("SSH server listening on %s, using API %s", addr, apiURL)
 
 	return server.ListenAndServe()
 }

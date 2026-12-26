@@ -2,6 +2,7 @@ package portfolio
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -10,14 +11,9 @@ import (
 	"ssh-portfolio/api"
 )
 
-const (
-	// siteURL is the website version of this portfolio.
-	siteURL = "https://namansethi.vercel.app"
-
-	// mediaURL is the public address of the backend, for links to images. The
-	// API URL won't do: it may be one only this server can reach.
-	mediaURL = "https://blog.62-238-105-159.sslip.io"
-)
+// siteURL is the website version of this portfolio. Its /go/ addresses are short
+// links that redirect to the real, long ones: see shortLink.
+const siteURL = "https://namansethi.is-a.dev"
 
 // sections returns the pages in the top navigation, in order.
 func sections(client *api.Client) []*page {
@@ -49,6 +45,11 @@ func loadAbout(client *api.Client) (content, error) {
 		names = append(names, t.Name)
 	}
 
+	var resume string
+	if profile.ResumeURL != "" {
+		resume = link("Resume", shortLink("resume"))
+	}
+
 	return textContent([]string{
 		block(headingStyle.Render(profile.Name), linkify(profile.Tagline)),
 		block(headingStyle.Render("Technologies"), strings.Join(names, ", ")),
@@ -58,7 +59,7 @@ func loadAbout(client *api.Client) (content, error) {
 			link("LinkedIn", profile.LinkedinURL),
 			link("GitHub", profile.GithubURL),
 			link("Twitter", profile.TwitterURL),
-			link("Resume", profile.ResumeURL),
+			resume,
 		),
 	}), nil
 }
@@ -159,7 +160,7 @@ func loadPost(client *api.Client, slug string) (content, error) {
 		}
 		blocks = append(blocks, block(heading, body))
 	}
-	blocks = append(blocks, link("Read on the web", siteURL+"/blog/"+post.Slug))
+	blocks = append(blocks, link("Read on the web", shortLink("post/%d", post.ID)))
 	return textContent(blocks), nil
 }
 
@@ -167,7 +168,7 @@ func loadPost(client *api.Client, slug string) (content, error) {
 func imageText(s api.Section) string {
 	var open string
 	if s.Image != "" {
-		open = hyperlink(resolveURL(mediaURL, s.Image), "Open image")
+		open = link("Open image", shortLink("image/%d", s.ID))
 	}
 	return block("[image: "+cmp.Or(s.AltText, "no description")+"]", open)
 }
@@ -180,7 +181,7 @@ func textContent(blocks []string) content {
 	}
 	text := strings.Join(blocks, "\n\n")
 	return content{text: func(width int) string {
-		return lipgloss.Wrap(text, width, "")
+		return strings.ReplaceAll(lipgloss.Wrap(text, width, ""), urlHyphen, "-")
 	}}
 }
 
@@ -196,10 +197,16 @@ func prefixed(prefix, s string) string {
 	return prefix + s
 }
 
+// shortLink returns an address on the website that redirects to a longer one.
+// The backend (core/short_links.py) resolves it.
+func shortLink(format string, args ...any) string {
+	return siteURL + "/go/" + fmt.Sprintf(format, args...)
+}
+
 // link renders a labelled, clickable URL, or nothing if url is empty.
 func link(label, url string) string {
 	if url == "" {
 		return ""
 	}
-	return label + ": " + hyperlink(url, strings.TrimPrefix(url, "mailto:"))
+	return label + ": " + hyperlink(url, "")
 }

@@ -8,7 +8,6 @@ var (
 	selectedStyle = lipgloss.NewStyle().
 			Bold(true).
 			Underline(true).
-			UnderlineColor(colorGreen).
 			Foreground(colorGreen)
 
 	normalStyle = lipgloss.NewStyle()

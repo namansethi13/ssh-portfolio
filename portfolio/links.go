@@ -1,7 +1,6 @@
 package portfolio
 
 import (
-	"cmp"
 	"net/url"
 	"regexp"
 	"strings"
@@ -9,14 +8,23 @@ import (
 
 var bareURL = regexp.MustCompile(`https?://[^\s<>"]+`)
 
-// hyperlink renders text that opens target when clicked, in terminals that
-// support it. Text defaults to the target.
+// urlHyphen stands for a hyphen in a URL until the text is wrapped, because
+// wrapping would break the URL there.
+const urlHyphen = "\uE000"
+
+// hyperlink renders a URL that opens when clicked. Text, if given, comes before
+// the URL. The URL is always shown because some terminals, like the macOS one,
+// only open URLs they can see, and only if they are on a single line.
 func hyperlink(target, text string) string {
-	text = cmp.Or(text, target)
 	if target == "" {
 		return text
 	}
-	return linkStyle.Hyperlink(target).Render(text)
+	visible := strings.ReplaceAll(strings.TrimPrefix(target, "mailto:"), "-", urlHyphen)
+	url := linkStyle.Hyperlink(target).Render(visible)
+	if text == "" || text == target {
+		return url
+	}
+	return text + " (" + url + ")"
 }
 
 // linkify makes the URLs in plain text clickable.

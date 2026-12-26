@@ -48,6 +48,7 @@ type Education struct {
 }
 
 type Post struct {
+	ID          int    `json:"id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Date        string `json:"created_date"`
@@ -57,6 +58,7 @@ type Post struct {
 }
 
 type Section struct {
+	ID      int    `json:"id"`
 	Type    string `json:"section_type"`
 	Title   string `json:"section_title"`
 	Content string `json:"content"`

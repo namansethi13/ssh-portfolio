@@ -94,7 +94,7 @@ func TestOpenPostAndGoBack(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/blog/hello/" {
 			w.Write([]byte(`{"title":"Hello","url":"hello","sections":[
-				{"section_type":"image","image":"/media/a.jpg","alt_text":"a JSX component"}]}`))
+				{"id":5,"section_type":"image","image":"/media/a.jpg","alt_text":"a JSX component"}]}`))
 			return
 		}
 		w.Write([]byte(`[{"title":"Hello","url":"hello"}]`))
@@ -109,7 +109,7 @@ func TestOpenPostAndGoBack(t *testing.T) {
 	if !strings.Contains(screen(m), "[image: a JSX component]") {
 		t.Fatalf("expected the post, got:\n%s", screen(m))
 	}
-	if !strings.Contains(m.View().Content, mediaURL+"/media/a.jpg") {
+	if !strings.Contains(screen(m), siteURL+"/go/image/5") {
 		t.Fatalf("expected a link to the image, got:\n%q", m.View().Content)
 	}
 
@@ -124,12 +124,12 @@ func TestLinksAreClickable(t *testing.T) {
 		{`see https://a.com/x.`, "https://a.com/x", "see https://a.com/x."},
 		{`(https://a.com/x)`, "https://a.com/x", "(https://a.com/x)"},
 		{`https://a.com/x_(y)`, "https://a.com/x_(y)", "https://a.com/x_(y)"},
-		{`<a class="b" href="https://a.com/?p=1&amp;q=2">my <b>site</b></a>!`, "https://a.com/?p=1&q=2", "my site!"},
-		{`<a href='/blog/x'>post</a>`, siteURL + "/blog/x", "post"},
+		{`<a class="b" href="https://a.com/?p=1&amp;q=2">my <b>site</b></a>!`, "https://a.com/?p=1&q=2", "my site (https://a.com/?p=1&q=2)!"},
+		{`<a href='/blog/x'>post</a>`, siteURL + "/blog/x", "post (" + siteURL + "/blog/x)"},
 	}
 	for _, tt := range tests {
 		got := htmlToText(tt.in)
-		if ansi.Strip(got) != tt.text {
+		if strings.ReplaceAll(ansi.Strip(got), urlHyphen, "-") != tt.text {
 			t.Errorf("%s: text %q, want %q", tt.in, ansi.Strip(got), tt.text)
 		}
 		if !strings.Contains(got, "\x1b]8;;"+tt.target+"\x07") {
@@ -138,5 +138,22 @@ func TestLinksAreClickable(t *testing.T) {
 	}
 	if got := htmlToText(`<a href="javascript:alert(1)">x</a>`); got != "x" {
 		t.Errorf("unsafe link kept: %q", got)
+	}
+}
+
+// Terminals that don't know the underline color code, like the macOS one, read
+// the 5 in "58;5;n" as "blink".
+func TestNoUnderlineColor(t *testing.T) {
+	m := NewModel(api.NewClient("http://localhost"))
+	if got := m.View().Content; strings.Contains(got, "58;") {
+		t.Errorf("underline color in %q", got)
+	}
+}
+
+func TestURLsStayOnOneLine(t *testing.T) {
+	url := "https://a.com/some-long-path"
+	got := ansi.Strip(textContent([]string{link("GitHub", url)}).text(30))
+	if !strings.Contains(got, "\n"+url) {
+		t.Errorf("URL is broken up:\n%s", got)
 	}
 }
